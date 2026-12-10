@@ -1,0 +1,38 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+    function userDoc() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+    function myRole() {
+      return signedIn() && userDoc().data.role != null ? userDoc().data.role : 'user';
+    }
+    function isAdmin() {
+      return signedIn() && myRole() == 'admin';
+    }
+    function isSupervisor() {
+      return signedIn() && (myRole() == 'supervisor' || myRole() == 'admin');
+    }
+
+    // User profile/role document
+    match /users/{uid} {
+      // User can read/create their own doc. Admin/supervisor can read all users.
+      allow read: if signedIn() && (request.auth.uid == uid || isSupervisor());
+      allow create: if signedIn() && request.auth.uid == uid;
+      // User can update own profile fields but not role. Admin can update roles.
+      allow update: if isAdmin()
+        || (signedIn() && request.auth.uid == uid
+            && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role']));
+      allow delete: if isAdmin();
+
+      // Each user's private planner state
+      match /app/{docId} {
+        allow read, write: if signedIn() && (request.auth.uid == uid || isAdmin());
+      }
+    }
+  }
+}
