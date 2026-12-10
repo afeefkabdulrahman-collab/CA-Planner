@@ -126,7 +126,7 @@
 <div id="toastRoot" class="toast-root" aria-live="polite"></div>
 
 <!-- Auth screen (shown when Firebase cloud mode is enabled) -->
-<div id="authScreen" class="auth-screen" style="display:none">
+<div id="authScreen" class="auth-screen">
   <div class="auth-card">
     <div class="auth-brand-row">
       <div class="brand-mark auth-logo"><svg class="icon"><use href="#i-compass"/></svg></div>
@@ -181,6 +181,12 @@
 
 <!-- Firebase cloud sync/auth is loaded dynamically by cloud.js when enabled in firebase-config.js. -->
 <script src="firebase-config.js"></script>
+<script>
+  // Prevent dashboard flash before cloud auth check completes.
+  if (window.CA_FIREBASE_CONFIG && window.CA_FIREBASE_CONFIG.enabled) {
+    document.documentElement.classList.add('auth-pending');
+  }
+</script>
 <script src="cloud.js"></script>
 <script src="data.js"></script>
 <script src="app.js"></script>

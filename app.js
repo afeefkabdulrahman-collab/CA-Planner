@@ -1283,7 +1283,9 @@
   /* ---------- auth / cloud ---------- */
   function showAuthScreen(show) {
     const el = document.getElementById('authScreen');
-    if (el) el.style.display = show ? '' : 'none';
+    if (el) el.style.display = show ? 'flex' : 'none';
+    if (show) document.documentElement.classList.add('auth-pending');
+    else document.documentElement.classList.remove('auth-pending');
   }
   function setAuthMode(mode) {
     cloud.authMode = mode;

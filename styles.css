@@ -837,7 +837,9 @@ table.data tbody tr:hover { background: var(--surface-2); }
 .user-meta { display:flex; flex-direction:column; line-height:1.1; }
 .user-meta strong { font-size:12px; max-width:140px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .user-meta small { font-size:10px; color:var(--muted); text-transform:capitalize; }
-.auth-screen { position:fixed; inset:0; background:var(--bg); display:flex; align-items:center; justify-content:center; z-index:2000; padding:24px; overflow-y:auto; }
+.auth-screen { position:fixed; inset:0; background:var(--bg); display:none; align-items:center; justify-content:center; z-index:2000; padding:24px; overflow-y:auto; }
+.auth-pending .auth-screen { display:flex; }
+.auth-pending .main-wrap, .auth-pending .sidebar, .auth-pending .sidebar-overlay { visibility:hidden; }
 .auth-card { width:min(380px, 100%); padding:0; background:transparent; border:0; box-shadow:none; }
 .auth-brand-row { display:flex; align-items:center; justify-content:center; gap:10px; margin-bottom:20px; }
 .auth-logo { width:36px; height:36px; border-radius:10px; flex:0 0 36px; background:#24292f; color:#fff; display:grid; place-items:center; }
