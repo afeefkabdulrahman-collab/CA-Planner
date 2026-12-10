@@ -570,6 +570,17 @@
   }
 
   /* ---------- small UI components ---------- */
+  function showLoading(msg) {
+    const el = document.getElementById('appLoading');
+    const t = document.getElementById('appLoadingText');
+    if (t) t.textContent = msg || 'Loading...';
+    if (el) { el.classList.add('show'); el.setAttribute('aria-hidden', 'false'); }
+  }
+  function hideLoading() {
+    const el = document.getElementById('appLoading');
+    if (el) { el.classList.remove('show'); el.setAttribute('aria-hidden', 'true'); }
+  }
+
   function toast(msg, kind) {
     const el = document.createElement('div');
     el.className = 'toast ' + (kind || '');
@@ -1317,26 +1328,36 @@
     const btn = $('#authSubmit');
     btn.disabled = true;
     showAuthError('');
+    showLoading(cloud.authMode === 'signup' ? 'Creating your account...' : 'Signing you in...');
     try {
       if (cloud.authMode === 'signup') {
         await window.CA_CLOUD.signUp(email, pass, name);
+        hideLoading();
         toast('Account created. You are signed in.');
       } else {
         await window.CA_CLOUD.signIn(email, pass);
-        toast('Signed in.');
+        hideLoading();
+        toast('Welcome back!');
       }
     } catch (err) {
+      hideLoading();
       showAuthError(window.CA_CLOUD.errMsg(err));
     } finally {
       btn.disabled = false;
+      hideLoading();
     }
   }
   async function handleLogout() {
     if (!window.CA_CLOUD) return;
+    const ok = await confirmDialog({ title: 'Sign out?', message: 'You will be signed out of CA Compass on this device. Your cloud data will remain safe.', okText: 'Sign out', cancelText: 'Stay signed in', tone: 'danger' });
+    if (!ok) return;
+    showLoading('Signing you out...');
     try {
       await window.CA_CLOUD.signOut();
+      hideLoading();
       toast('Signed out.');
     } catch (err) {
+      hideLoading();
       toast(window.CA_CLOUD.errMsg(err), 'error');
     }
   }
@@ -1527,10 +1548,36 @@
     admin: ['Users & Roles', 'Manage admin, supervisor and user access'],
     settings: ['Settings', 'Make the app yours']
   };
+  function prettyNameFromEmail(email) {
+    const local = String(email || '').split('@')[0] || '';
+    let part = local.split(/[._+\-]/).filter(Boolean)[0] || local;
+    part = part.replace(/\d+$/g, '').replace(/[^a-zA-Z]/g, '') || part.replace(/\d+$/g, '') || 'User';
+    return part.charAt(0).toUpperCase() + part.slice(1).toLowerCase();
+  }
+  function firstName() {
+    const n = (cloud.profile && cloud.profile.name) || (cloud.user && (cloud.user.displayName || '')) || (state.profile && state.profile.name) || '';
+    const clean = String(n).trim();
+    if (clean) return clean.split(/\s+/)[0];
+    const email = (cloud.user && cloud.user.email) || '';
+    if (email) return prettyNameFromEmail(email);
+    return 'there';
+  }
+  function greetingText() {
+    const h = new Date().getHours();
+    if (h < 12) return 'Good morning';
+    if (h < 17) return 'Good afternoon';
+    return 'Good evening';
+  }
+
   function renderAll() {
     const meta = META[ui.view] || META.dashboard;
-    $('#pageTitle').textContent = meta[0];
-    $('#pageSubtitle').textContent = meta[1];
+    if (ui.view === 'dashboard') {
+      $('#pageTitle').textContent = greetingText() + ', ' + firstName();
+      $('#pageSubtitle').textContent = "Here's your study overview for today.";
+    } else {
+      $('#pageTitle').textContent = meta[0];
+      $('#pageSubtitle').textContent = meta[1];
+    }
     $('#todayLabel').textContent = fmtDate(today(), { weekday: 'short', day: 'numeric', month: 'short' });
     $('#themeBtn').innerHTML = icon(state.settings.theme === 'dark' ? 'sun' : 'moon');
     document.documentElement.setAttribute('data-theme', state.settings.theme === 'dark' ? 'dark' : 'light');
@@ -1542,13 +1589,29 @@
     $$('.nav-item').forEach(function (b) { b.classList.toggle('active', b.dataset.view === ui.view); });
     const adminNav = document.getElementById('adminNav');
     if (adminNav) adminNav.style.display = (cloud.enabled && cloud.user && (cloud.role === 'admin' || cloud.role === 'supervisor')) ? '' : 'none';
-    const userPill = document.getElementById('userPill');
-    if (userPill) {
-      userPill.style.display = (cloud.enabled && cloud.user) ? '' : 'none';
-      const name = (cloud.profile && cloud.profile.name) || (cloud.user && (cloud.user.displayName || cloud.user.email)) || 'User';
-      $('#userName').textContent = name;
-      $('#userRole').textContent = cloud.role || 'user';
-      $('#userAvatar').textContent = String(name).trim().charAt(0).toUpperCase() || 'U';
+    const userMenuWrap = document.getElementById('userMenuWrap');
+    if (userMenuWrap) {
+      const signedIn = !!(cloud.enabled && cloud.user);
+      userMenuWrap.style.display = signedIn ? '' : 'none';
+      const fullName = (cloud.profile && cloud.profile.name) || (cloud.user && (cloud.user.displayName || '')) || '';
+      const niceName = fullName ? (fullName.trim().split(/\s+/)[0]) : ((cloud.user && cloud.user.email) ? prettyNameFromEmail(cloud.user.email) : 'User');
+      const initial = String(niceName).trim().charAt(0).toUpperCase() || 'U';
+      $('#userName').textContent = niceName;
+      const roleEl = $('#userRole');
+      if (roleEl) {
+        const showRole = !!(cloud.role && cloud.role !== 'user');
+        roleEl.textContent = showRole ? cloud.role : '';
+        roleEl.style.display = showRole ? '' : 'none';
+      }
+      $('#userAvatar').textContent = initial;
+      const lg = document.getElementById('userAvatarLg'); if (lg) lg.textContent = initial;
+      const dn = document.getElementById('userDropName'); if (dn) dn.textContent = fullName.trim() || niceName;
+      const de = document.getElementById('userDropEmail'); if (de) de.textContent = (cloud.user && cloud.user.email) || '';
+      const dr = document.getElementById('userDropRole');
+      if (dr) {
+        dr.textContent = cloud.role || 'user';
+        dr.style.display = (cloud.role && cloud.role !== 'user') ? '' : 'none';
+      }
     }
 
     const view = $('#view');
@@ -1564,10 +1627,13 @@
     if (view === 'admin' && !(cloud.enabled && cloud.user && (cloud.role === 'admin' || cloud.role === 'supervisor'))) {
       view = 'dashboard';
     }
+    const labels = { dashboard: 'Dashboard', planner: 'Planner', tasks: 'Task Done', syllabus: 'Syllabus & Topics', mocks: 'Mock Tests', analytics: 'Analytics', admin: 'Users & Roles', settings: 'Settings' };
+    showLoading('Opening ' + (labels[view] || 'page') + '...');
     ui.view = view;
     document.body.classList.remove('side-open');
     renderAll();
     window.scrollTo({ top: 0, behavior: 'smooth' });
+    setTimeout(hideLoading, 220);
   }
   function applyTopicFilters() {
     const q = ui.syllabusSearch.trim().toLowerCase();
@@ -1598,6 +1664,33 @@
     if (first) setTimeout(function () { first.focus(); }, 30);
   }
   function closeModal() { $('#modalRoot').innerHTML = ''; }
+
+  function confirmDialog(opts) {
+    opts = opts || {};
+    return new Promise(function (resolve) {
+      const title = opts.title || 'Are you sure?';
+      const message = opts.message || 'Please confirm this action.';
+      const okText = opts.okText || 'Confirm';
+      const cancelText = opts.cancelText || 'Cancel';
+      const tone = opts.tone === 'danger' ? 'btn-danger' : 'btn-primary';
+      openModal(
+        modalHead(title, '') +
+        '<div class="confirm-body"><p>' + esc(message) + '</p></div>' +
+        '<div class="modal-foot"><button class="btn" id="confirmCancelBtn">' + esc(cancelText) + '</button><button class="btn ' + tone + '" id="confirmOkBtn">' + esc(okText) + '</button></div>'
+      );
+      const done = function (val) { closeModal(); resolve(val); };
+      setTimeout(function(){
+        const ok = document.getElementById('confirmOkBtn');
+        const cancel = document.getElementById('confirmCancelBtn');
+        if (ok) ok.onclick = function(){ done(true); };
+        if (cancel) cancel.onclick = function(){ done(false); };
+        const root = document.getElementById('modalRoot');
+        if (root) {
+          root.onclick = function(e){ if (e.target === root || e.target.classList && e.target.classList.contains('modal-overlay')) done(false); };
+        }
+      }, 0);
+    });
+  }
   function modalHead(title, sub) {
     return '<div class="modal-head"><div><h2>' + esc(title) + '</h2><p>' + esc(sub) + '</p></div><button class="icon-btn" data-action="close-modal" aria-label="Close">' + icon('x') + '</button></div>';
   }
@@ -2097,7 +2190,7 @@
     }
   });
 
-  document.addEventListener('submit', function (e) {
+  document.addEventListener('submit', async function (e) {
     const form = e.target.closest('[data-form]');
     if (!form) return;
     e.preventDefault();
@@ -2128,13 +2221,16 @@
       if (idx >= 0) state.mocks[idx] = m; else state.mocks.push(m);
       save(); closeModal(); renderAll(); toast('Mock result saved.');
     } else if (kind === 'profile') {
+      const ok = await confirmDialog({ title: 'Save profile changes?', message: 'Your profile and study settings will be updated.', okText: 'Save changes', cancelText: 'Cancel' });
+      if (!ok) return;
+      showLoading('Saving profile...');
       state.profile = Object.assign(state.profile, {
         name: f.name.value.trim(), level: f.level.value, attempt: f.attempt.value.trim(),
         examDate: f.examDate.value, dailyGoalMinutes: +f.dailyGoalMinutes.value || 180,
         subjectsPerDay: clamp(+f.subjectsPerDay.value || 3, 1, 6)
       });
       ui.syllabusPaper = ''; ui.syllabusGroup = 'all'; ui.calAnchor = today();
-      save(); renderAll(); toast('Profile saved.');
+      save(); renderAll(); hideLoading(); toast('Profile saved.');
     } else if (kind === 'settings') {
       state.settings.theme = f.theme.value;
       save(); renderAll(); toast('Appearance saved.');
@@ -2282,6 +2378,8 @@
       document.body.classList.remove('side-open');
     }
   });
+  const brandHome = document.getElementById('brandHome');
+  if (brandHome) brandHome.addEventListener('click', function () { navigate('dashboard'); });
   $('#sidebarOverlay').addEventListener('click', function () { document.body.classList.remove('side-open'); });
   $('#themeBtn').addEventListener('click', function () {
     state.settings.theme = state.settings.theme === 'dark' ? 'light' : 'dark';
@@ -2293,6 +2391,29 @@
   if (authSwitchBtn) authSwitchBtn.addEventListener('click', function () { setAuthMode(cloud.authMode === 'signup' ? 'login' : 'signup'); });
   const logoutBtn = document.getElementById('logoutBtn');
   if (logoutBtn) logoutBtn.addEventListener('click', handleLogout);
+  const userTrigger = document.getElementById('userTrigger');
+  const userDropdown = document.getElementById('userDropdown');
+  if (userTrigger && userDropdown) {
+    userTrigger.addEventListener('click', function (e) {
+      e.stopPropagation();
+      const open = userDropdown.classList.toggle('open');
+      userTrigger.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+    document.addEventListener('click', function (e) {
+      if (!userDropdown.classList.contains('open')) return;
+      if (e.target.closest('#userMenuWrap')) return;
+      userDropdown.classList.remove('open');
+      userTrigger.setAttribute('aria-expanded', 'false');
+    });
+  }
+  const profileSettingsBtn = document.getElementById('profileSettingsBtn');
+  if (profileSettingsBtn) profileSettingsBtn.addEventListener('click', function () {
+    const dd = document.getElementById('userDropdown');
+    const ut = document.getElementById('userTrigger');
+    if (dd) dd.classList.remove('open');
+    if (ut) ut.setAttribute('aria-expanded', 'false');
+    navigate('settings');
+  });
 
   document.addEventListener('ca-auth-changed', async function () {
     syncAuthState();

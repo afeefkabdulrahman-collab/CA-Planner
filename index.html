@@ -45,10 +45,10 @@
 
 <div class="app-shell">
   <aside class="sidebar" id="sidebar">
-    <div class="brand">
+    <button class="brand brand-home" id="brandHome" type="button" title="Go to dashboard">
       <div class="brand-mark"><svg class="icon"><use href="#i-compass"/></svg><span>CC</span></div>
-      <div class="brand-text"><strong>CA Compass</strong><small>Plan · Study · Succeed</small></div>
-    </div>
+      <div class="brand-text"><strong>CA Compass</strong><small>Study planner</small></div>
+    </button>
 
     <nav class="side-nav" id="sideNav" aria-label="Main navigation">
       <button class="nav-item active" data-view="dashboard" title="Dashboard">
@@ -108,10 +108,32 @@
       </div>
       <div class="topbar-right">
         <div class="today-pill"><svg class="icon"><use href="#i-calendar"/></svg><span id="todayLabel"></span></div>
-        <div class="user-pill" id="userPill" style="display:none" title="Signed in user">
-          <span class="user-avatar" id="userAvatar">U</span>
-          <span class="user-meta"><strong id="userName">User</strong><small id="userRole">user</small></span>
-          <button class="btn btn-sm" id="logoutBtn" type="button">Logout</button>
+        <div class="user-menu-wrap" id="userMenuWrap" style="display:none">
+          <button class="user-trigger" id="userTrigger" type="button" aria-haspopup="true" aria-expanded="false">
+            <span class="user-avatar" id="userAvatar">U</span>
+            <span class="user-meta"><strong id="userName">User</strong><small id="userRole">user</small></span>
+            <svg class="icon sm chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div class="user-dropdown" id="userDropdown">
+            <div class="user-drop-head">
+              <div class="user-avatar lg" id="userAvatarLg">U</div>
+              <div class="user-drop-id">
+                <strong id="userDropName">User</strong>
+                <span id="userDropEmail">email@example.com</span>
+                <span class="role-badge" id="userDropRole">user</span>
+              </div>
+            </div>
+            <div class="user-drop-actions">
+              <button class="user-drop-item" id="profileSettingsBtn" type="button">
+                <svg class="icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="3.2"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>
+                <span>Profile & settings</span>
+              </button>
+              <button class="user-drop-item danger" id="logoutBtn" type="button">
+                <svg class="icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
+                <span>Sign out</span>
+              </button>
+            </div>
+          </div>
         </div>
         <button class="icon-btn" id="themeBtn" aria-label="Toggle theme"><svg class="icon"><use href="#i-moon"/></svg></button>
         <button class="btn btn-primary" data-action="new-task"><svg class="icon"><use href="#i-plus"/></svg><span>New task</span></button>
@@ -124,6 +146,15 @@
 
 <div id="modalRoot"></div>
 <div id="toastRoot" class="toast-root" aria-live="polite"></div>
+
+<!-- Global loading overlay -->
+<div id="appLoading" class="app-loading" aria-hidden="true">
+  <div class="app-loading-card">
+    <div class="app-loading-logo"><svg class="icon"><use href="#i-compass"/></svg></div>
+    <div class="app-loading-text" id="appLoadingText">Loading...</div>
+    <div class="app-loading-bar"><span></span></div>
+  </div>
+</div>
 
 <!-- Auth screen (shown when Firebase cloud mode is enabled) -->
 <div id="authScreen" class="auth-screen">
