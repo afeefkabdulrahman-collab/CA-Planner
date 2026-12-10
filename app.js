@@ -1354,6 +1354,10 @@
       setSaveStatus('Signed in · cloud sync active');
     } else {
       setSaveStatus('Sign in to sync');
+      // restore normal login copy if we showed a temporary loading message
+      if ($('#authSubtitle') && $('#authSubtitle').textContent === 'Checking your sign-in...') {
+        setAuthMode(cloud.authMode || 'login');
+      }
     }
   }
   async function loadCloudStateAndRender() {
@@ -2304,6 +2308,12 @@
   load();
   renderAll();
   setAuthMode('login');
+  const cloudConfigured = !!(window.CA_FIREBASE_CONFIG && window.CA_FIREBASE_CONFIG.enabled);
+  if (cloudConfigured) {
+    // Show login gate immediately to avoid dashboard flash before auth resolves.
+    showAuthScreen(true);
+    setSaveStatus('Checking sign-in...');
+  }
   if (window.CA_CLOUD && typeof window.CA_CLOUD.init === 'function') {
     window.CA_CLOUD.init().then(function () {
       // When cloud is enabled, onAuthStateChanged will dispatch ca-auth-changed.
@@ -2312,6 +2322,9 @@
         syncAuthState();
         showAuthScreen(false);
         setSaveStatus('Saved on this device');
+      } else {
+        // Auth listener will decide; keep gate visible until first auth state arrives.
+        syncAuthState();
       }
     }).catch(function (e) {
       console.warn('Cloud init failed', e);
